@@ -139,7 +139,7 @@ Authorization: Bearer <token>
 
 ## Testing
 
-Run the backend tests:
+Run the backend testss:
 
 ```bash
 cd "lost and found portal/server"
