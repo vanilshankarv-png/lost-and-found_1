@@ -1,0 +1,251 @@
+# Lost and Found Portal: Phase-wise Build Guide (MERN)
+
+Give this file to your AI (Copilot, Claude, ChatGPT) **one phase at a time**. Each phase has a goal, a ready-to-paste prompt, and a checklist. Do not move to the next phase until the checklist passes.
+
+---
+
+## 0. Project Summary (paste this at the start of every new AI chat)
+
+```text
+PROJECT: Lost and Found Portal (MERN, intermediate, 17 APIs)
+Campus users post lost or found items and claim them. Key features: search, claim, resolved.
+
+BACKEND: Node.js + Express, Mongoose models, bcrypt for passwords, JSON Web Tokens for login, dotenv for secrets, cors.
+FRONTEND: React (Vite), React Router, Axios, Context API for state, Tailwind CSS for styling.
+FOLDERS:
+  server/ (config, models, controllers, routes, middleware, utils)
+  client/ (pages, components, services, context)
+AUTH FLOW: Register -> Login -> receive token -> send header "Authorization: Bearer <token>".
+All APIs except register and login require the auth middleware. Users only see or change their own data where ownership applies.
+GOOD PRACTICE: validate all input, use proper status codes (200, 201, 400, 401, 403, 404), paginate list APIs, test every API in Postman before building UI.
+DEPLOY: MongoDB Atlas (DB), Render (API), Vercel or Netlify (React), all free plans.
+```
+
+## 1. Data Models
+
+**User**: name (String, required), email (String, required, unique, lowercase), password (String, required, hashed, `select: false`), createdAt.
+
+**Item**: title (required), description (required), type (enum: `lost` | `found`), category (String), location (String), date (Date), imageUrl (String, optional), status (enum: `open` | `claimed` | `resolved`, default `open`), postedBy (ref User), createdAt. Add a text index on title, description, location, category.
+
+**Claim**: item (ref Item), claimant (ref User), message (String, required), status (enum: `pending` | `approved` | `rejected`, default `pending`), createdAt. Unique compound index on (item, claimant) so a user cannot claim the same item twice.
+
+## 2. API Reference (17 endpoints)
+
+| # | Method | Endpoint | Purpose | Auth |
+|---|---|---|---|---|
+| 1 | POST | /api/auth/register | Register a new user | Public |
+| 2 | POST | /api/auth/login | Login and receive JWT token | Public |
+| 3 | GET | /api/auth/me | Get logged in user profile | Yes |
+| 4 | POST | /api/items | Create a new item | Yes |
+| 5 | GET | /api/items | List all items (with pagination) | Yes |
+| 6 | GET | /api/items/:id | Get a single item | Yes |
+| 7 | PUT | /api/items/:id | Update a item | Yes, owner only |
+| 8 | DELETE | /api/items/:id | Delete a item | Yes, owner only |
+| 9 | POST | /api/claims | Create a new claim | Yes |
+| 10 | GET | /api/claims | List all claims (with pagination) | Yes, own claims and claims on own items |
+| 11 | GET | /api/claims/:id | Get a single claim | Yes, involved users only |
+| 12 | PUT | /api/claims/:id | Update a claim | Yes, claimant (message) or item owner (status) |
+| 13 | DELETE | /api/claims/:id | Delete a claim | Yes, claimant only |
+| 14 | GET | /api/items/search?q= | Search lost and found items | Yes |
+| 15 | POST | /api/items/:id/claim | Claim an item | Yes |
+| 16 | PATCH | /api/items/:id/resolved | Mark item as resolved | Yes, owner only |
+| 17 | GET | /api/items/mine | Items I posted | Yes |
+
+**Route order rule:** in `itemRoutes.js`, define `/search` and `/mine` BEFORE `/:id`, otherwise Express treats "search" and "mine" as an id.
+
+## 3. Business Rules
+
+- Only the item owner can update, delete, or resolve an item.
+- A user cannot claim their own item.
+- A user cannot claim the same item twice.
+- Only the item owner can approve or reject claims on their item.
+- Resolved items cannot receive new claims.
+- Claims list returns only claims the user made or claims on items the user posted.
+- Passwords are never returned in any response.
+
+## 4. Standard Response and Status Codes
+
+- 200 OK (read, update, delete), 201 Created (new resource)
+- 400 Bad Request (validation error), 401 Unauthorized (missing or invalid token)
+- 403 Forbidden (not the owner), 404 Not Found
+- Error format: `{ "success": false, "message": "..." }`
+- Pagination format: `{ "success": true, "data": [], "page": 1, "limit": 10, "total": 0, "totalPages": 0 }`
+
+---
+
+# PHASES
+
+## Phase 1: Backend Setup
+
+**Goal:** Running Express server connected to MongoDB.
+
+**Prompt:**
+```text
+Using the project summary above, initialize the backend in the server/ folder.
+- Create package.json with express, mongoose, dotenv, cors, bcryptjs, jsonwebtoken, express-validator, nodemon (dev).
+- Create the structure: config/db.js, models/, controllers/, routes/, middleware/, utils/, server.js.
+- server.js loads dotenv, enables cors and express.json(), connects to MongoDB via config/db.js, and adds a GET /api/health route.
+- Create .env.example with PORT, MONGO_URI, JWT_SECRET, JWT_EXPIRES_IN, CLIENT_URL.
+- Add scripts: "start" and "dev".
+- Add a global error handler middleware and a 404 handler.
+Return every file with its path.
+```
+
+**Checklist:** `npm run dev` starts, "MongoDB connected" appears, `/api/health` returns 200.
+
+## Phase 2: Mongoose Models
+
+**Prompt:**
+```text
+In server/models create User.js, Item.js, and Claim.js exactly as defined in the Data Models section above.
+- User: hash the password with bcrypt in a pre-save hook and add a comparePassword method.
+- Item: add a text index on title, description, location, category.
+- Claim: add a unique compound index on (item, claimant).
+- Enable timestamps on all schemas.
+Return only the three model files.
+```
+
+**Checklist:** Server starts with no schema errors.
+
+## Phase 3: Authentication (APIs 1 to 3)
+
+**Prompt:**
+```text
+Implement authentication in the server.
+- controllers/authController.js: register, login, getMe.
+- routes/authRoutes.js mounted at /api/auth.
+- middleware/auth.js: read "Authorization: Bearer <token>", verify the JWT, attach req.user, return 401 if missing or invalid.
+- utils/generateToken.js to sign a JWT with the user id.
+- Validate input with express-validator (name required, valid email, password min 6). Duplicate email returns 400.
+- Register returns 201 with user and token. Login returns 200 with user and token. Never return the password.
+Return all files.
+```
+
+**Postman tests:** register (201), duplicate register (400), login (200), wrong password (401), `/me` with token (200), `/me` without token (401).
+
+## Phase 4: Item CRUD (APIs 4 to 8)
+
+**Prompt:**
+```text
+Implement item routes and controllers with the auth middleware on all routes.
+- POST /api/items: create, set postedBy to req.user.id, return 201.
+- GET /api/items: paginated (page, limit default 10), optional filters type, category, status, sorted newest first. Use the pagination response format above.
+- GET /api/items/:id: populate postedBy with name and email only. 404 if missing, 400 for an invalid ObjectId.
+- PUT /api/items/:id: owner only, else 403.
+- DELETE /api/items/:id: owner only, else 403. Also delete related claims.
+- Validate inputs with express-validator.
+Return itemController.js, itemRoutes.js, and the server.js change.
+```
+
+**Postman tests:** create, list with `?page=1&limit=5`, get one, update as owner (200), update as another user (403), delete.
+
+## Phase 5: Search and My Items (APIs 14 and 17)
+
+**Prompt:**
+```text
+Add to the existing item routes and controller:
+- GET /api/items/search?q= : use the MongoDB text index, paginated, sorted by text score. Return 400 if q is empty.
+- GET /api/items/mine : items where postedBy is the logged in user, paginated.
+IMPORTANT: register /search and /mine BEFORE /:id in itemRoutes.js. Show the final route order.
+```
+
+**Checklist:** `/api/items/search?q=wallet` and `/api/items/mine` work and are not treated as an id.
+
+## Phase 6: Claims (APIs 9 to 13 and 15)
+
+**Prompt:**
+```text
+Implement claims with the auth middleware on all routes.
+- POST /api/items/:id/claim: body { message }. Rules: item must exist, must not be resolved, cannot claim your own item, cannot claim twice (return 400). Create the claim and set the item status to "claimed" if it is "open". Return 201.
+- POST /api/claims: create a claim with { item, message } using the same rules.
+- GET /api/claims: paginated, only claims where claimant is me OR the item's postedBy is me.
+- GET /api/claims/:id: only the claimant or the item owner, else 403.
+- PUT /api/claims/:id: the claimant can edit the message while pending; the item owner can set status to approved or rejected. When approved, reject other pending claims on that item.
+- DELETE /api/claims/:id: claimant only.
+Return claimController.js, claimRoutes.js, and the server.js change.
+```
+
+**Postman tests:** claim own item (400), claim twice (400), owner approves (200), stranger reads claim (403).
+
+## Phase 7: Resolve Item (API 16)
+
+**Prompt:**
+```text
+Add PATCH /api/items/:id/resolved. Owner only (403 otherwise). Set status to "resolved". Return 200 with the updated item. If already resolved return 400.
+```
+
+**Checklist:** All 17 endpoints pass in Postman. Export the Postman collection and save it in `docs/`. **Commit to Git.**
+
+## Phase 8: Frontend Setup
+
+**Prompt:**
+```text
+Create the React app in client/ using Vite. Install react-router-dom, axios, and tailwindcss.
+Structure: src/pages, src/components, src/services, src/context.
+- services/api.js: an Axios instance with baseURL from VITE_API_URL and a request interceptor that adds "Authorization: Bearer <token>" from localStorage. On a 401 response, clear the token and redirect to /login.
+- context/AuthContext.jsx: user, token, login, register, logout, and load the user through /api/auth/me on start.
+- components/ProtectedRoute.jsx.
+- App.jsx with routes: /login, /register (public), and / , /items/:id, /post, /my-items, /claims (protected).
+- components/Navbar.jsx with links and logout.
+Return all files.
+```
+
+**Checklist:** App loads, unauthenticated visits redirect to `/login`.
+
+## Phase 9: Frontend Pages
+
+**Prompt (send one page at a time):**
+```text
+Build the [PAGE NAME] page using Tailwind, the Axios services, and AuthContext. Include loading, error, and empty states.
+
+Pages, in this order:
+1. Login and Register: forms with validation and error messages.
+2. Item List (Home): grid of item cards, search bar calling /api/items/search, filters for type and status, pagination controls.
+3. Item Detail: item information, a Claim button with a message box (hidden for the owner), and for the owner, Edit, Delete, and Mark as Resolved buttons.
+4. Post Item: form to create or edit an item.
+5. My Items: list from /api/items/mine with edit, delete, and resolve actions.
+6. Claims: my claims and claims on my items, with Approve and Reject buttons for the item owner.
+```
+
+**Checklist:** Full flow works in the browser: register, login, post, search, claim, approve, resolve.
+
+## Phase 10: Testing and Polish
+
+**Prompt:**
+```text
+Review the whole project and:
+1. Add rate limiting and helmet to the server.
+2. Check that every list API is paginated and no route leaks another user's private data.
+3. Write Jest and Supertest tests for auth and item routes.
+4. Add loading spinners and toast messages in the frontend.
+5. Write a README with setup steps and the API table.
+```
+
+## Phase 11: Deployment (all free)
+
+**Prompt:**
+```text
+Give me exact steps and required code changes to deploy:
+1. Database: MongoDB Atlas free cluster. Create a DB user, allow network access 0.0.0.0/0, copy the connection string into MONGO_URI.
+2. API on Render: root directory "server", build command "npm install", start command "npm start". Set env vars MONGO_URI, JWT_SECRET, JWT_EXPIRES_IN, CLIENT_URL.
+3. React on Vercel or Netlify: root directory "client", build "npm run build", output "dist". Set VITE_API_URL to the Render URL. Add a rewrite so React Router routes work on refresh.
+4. Configure CORS on the server to allow only CLIENT_URL.
+Also list a post-deployment test checklist.
+```
+
+**Notes:** Render's free tier sleeps after inactivity, so the first request can take about a minute. Never commit `.env`.
+
+---
+
+## How to Prompt Well in Every Phase
+
+Use the pattern **Context + Task + Constraints + Output**:
+
+1. **Context:** paste the Section 0 summary, or reference this file (`#file:docs/LOST_AND_FOUND_PHASES.md` in Copilot).
+2. **Task:** one phase or one file only.
+3. **Constraints:** async/await, try/catch, status codes, validation.
+4. **Output:** "Return the full file with its path."
+
+If something breaks: `Fix this error: [paste error] in [file name]. Here is the file: [paste code].`
+
+Commit to Git after every working phase.

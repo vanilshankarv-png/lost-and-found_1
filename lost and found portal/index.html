@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lost & Found Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container nav">
+        <div class="brand">
+          <span class="brand-mark">L</span>
+          <span>Lost & Found</span>
+        </div>
+        <nav>
+          <a href="#home">Home</a>
+          <a href="#browse">Browse</a>
+          <a href="#report">Report</a>
+          <a href="#contact">Contact</a>
+        </nav>
+        <div class="nav-actions">
+          <span id="welcomeBadge" class="welcome-badge hidden"></span>
+          <button id="loginBtn" class="button primary">Login</button>
+          <button id="logoutBtn" class="button secondary hidden">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="home">
+      <section class="hero">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow">Campus community service</p>
+            <h1>Help people reconnect with what they lost.</h1>
+            <p class="subtitle">
+              Report missing items, spot found belongings, and reunite valuables with their owners in minutes.
+            </p>
+            <div class="hero-actions">
+              <a href="#report" class="button primary">Report an item</a>
+              <a href="#browse" class="button secondary">Browse listings</a>
+            </div>
+            <ul class="hero-stats">
+              <li><strong>380+</strong><span>items recovered</span></li>
+              <li><strong>92%</strong><span>match success</span></li>
+              <li><strong>24/7</strong><span>community support</span></li>
+            </ul>
+          </div>
+
+          <div class="hero-panel">
+            <div class="panel-card">
+              <div class="panel-header">
+                <span class="dot green"></span>
+                <span>Recent recovery</span>
+              </div>
+              <div class="item-highlight">
+                <div class="thumb wallet"></div>
+                <div>
+                  <h3>Brown leather wallet</h3>
+                  <p>Found near Library Block</p>
+                </div>
+              </div>
+              <div class="meta-row">
+                <span>Category: Wallet</span>
+                <span class="status found">Found</span>
+              </div>
+              <div class="timeline">
+                <div>
+                  <span class="time">9:16 AM</span>
+                  <p>Posted by Riya</p>
+                </div>
+                <div>
+                  <span class="time">9:42 AM</span>
+                  <p>Owner contacted</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="browse" class="browse">
+        <div class="container">
+          <div class="section-heading">
+            <p class="eyebrow">Browse listings</p>
+            <h2>Lost and found items</h2>
+          </div>
+
+          <div class="controls">
+            <div class="search-box">
+              <input id="searchInput" type="text" placeholder="Search by item, location, or keyword..." />
+            </div>
+            <select id="categoryFilter">
+              <option value="all">All categories</option>
+              <option value="wallet">Wallet</option>
+              <option value="keys">Keys</option>
+              <option value="laptop">Laptop</option>
+              <option value="glasses">Glasses</option>
+              <option value="bag">Bag</option>
+              <option value="accessory">Accessory</option>
+            </select>
+          </div>
+
+          <div id="itemsGrid" class="items-grid" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section id="report" class="report">
+        <div class="container report-grid">
+          <div class="info-box">
+            <p class="eyebrow">Quick reporting</p>
+            <h2>Post a new item</h2>
+            <p>
+              Submit a lost or found item to help the right person identify it quickly. Every post is reviewed for accuracy.
+            </p>
+            <ul>
+              <li>Describe the item clearly</li>
+              <li>Add location and time found</li>
+              <li>Upload a photo or reference</li>
+            </ul>
+          </div>
+
+          <form id="reportForm" class="report-form">
+            <div class="field-row two-col">
+              <label>
+                Item name
+                <input type="text" id="itemName" placeholder="e.g. Silver keychain" required />
+              </label>
+              <label>
+                Category
+                <select id="itemCategory" required>
+                  <option value="wallet">Wallet</option>
+                  <option value="keys">Keys</option>
+                  <option value="laptop">Laptop</option>
+                  <option value="glasses">Glasses</option>
+                  <option value="bag">Bag</option>
+                  <option value="accessory">Accessory</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="field-row two-col">
+              <label>
+                Type
+                <select id="itemType" required>
+                  <option value="lost">Lost</option>
+                  <option value="found">Found</option>
+                </select>
+              </label>
+              <label>
+                Location
+                <input type="text" id="itemLocation" placeholder="Campus gate, library, etc." required />
+              </label>
+            </div>
+
+            <label>
+              Description
+              <textarea id="itemDescription" rows="4" placeholder="Add color, brand, last seen time or any special detail" required></textarea>
+            </label>
+
+            <div class="field-row two-col">
+              <label>
+                Contact name
+                <input type="text" id="contactName" placeholder="Your name" required />
+              </label>
+              <label>
+                Contact email
+                <input type="email" id="contactEmail" placeholder="name@example.com" required />
+              </label>
+            </div>
+
+            <button type="submit" class="button primary submit-btn">Submit item</button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <div id="authModal" class="modal hidden" aria-modal="true" role="dialog">
+      <div class="modal-card">
+        <button id="closeModal" class="close-btn" aria-label="Close">×</button>
+        <div class="auth-tabs">
+          <button class="auth-tab active" data-mode="login">Login</button>
+          <button class="auth-tab" data-mode="register">Register</button>
+        </div>
+
+        <form id="loginForm" class="auth-form active-form">
+          <label>
+            Email
+            <input type="email" id="loginEmail" placeholder="you@example.com" required />
+          </label>
+          <label>
+            Password
+            <input type="password" id="loginPassword" placeholder="Enter password" required />
+          </label>
+          <button type="submit" class="button primary full-width">Login</button>
+        </form>
+
+        <form id="registerForm" class="auth-form">
+          <label>
+            Full name
+            <input type="text" id="registerName" placeholder="Your name" required />
+          </label>
+          <label>
+            Email
+            <input type="email" id="registerEmail" placeholder="you@example.com" required />
+          </label>
+          <label>
+            Password
+            <input type="password" id="registerPassword" placeholder="At least 6 characters" required />
+          </label>
+          <button type="submit" class="button primary full-width">Create account</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <footer id="contact" class="footer">
+      <div class="container footer-inner">
+        <div>
+          <h3>Lost & Found Portal</h3>
+          <p>Helping students and staff recover what matters most.</p>
+        </div>
+        <div>
+          <p>Email: hello@lostandfound.edu</p>
+          <p>Phone: +1 (555) 204-7811</p>
+        </div>
+      </div>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>
